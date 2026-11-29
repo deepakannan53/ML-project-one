@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC6106 — Mini Student Manager & ML Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #F5F5F7;
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-solid: #FFFFFF;
+      --border: #E4E7EC;
+      --text: #101828;
+      --muted: #475467;
+      --accent: #D92D20;
+      --accent-soft: #FEF3F2;
+      --green: #12B76A;
+      --green-soft: #ECFDF3;
+      --dot: #D0D5DD;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 18px 18px;
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .shell { max-width: 1280px; margin: 0 auto; }
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 4px 20px rgba(16, 24, 40, 0.04);
+    }
+    .brand-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      background: #101828;
+      color: #FFFFFF;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .topbar p { font-size: 13px; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #F9FAFB; border-color: #98A2B3; }
+    .btn-primary {
+      background: #101828;
+      color: #FFFFFF;
+      border-color: #101828;
+    }
+    .btn-primary:hover { background: #1D2939; }
+    .btn-accent {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    .btn-accent:hover { opacity: 0.92; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 170px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: #101828;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.15);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 20px;
+    }
+    .kpi-label {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-family: ui-monospace, monospace;
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Cards & Layout */
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 18px rgba(16, 24, 40, 0.03);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .card-head h2 { font-size: 16.5px; font-weight: 700; }
+    .pill {
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #FECDCA;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 18px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 440px; border: 1px solid var(--border); border-radius: 14px; background: #FFFFFF; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #F9FAFB; font-weight: 600; color: var(--muted); position: sticky; top: 0; z-index: 1; }
+    tr:hover td { background: #F9FAFB; }
+
+    .badge-pass { background: var(--green-soft); color: #027A48; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 11.5px; }
+    .badge-fail { background: var(--accent-soft); color: var(--accent); padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 11.5px; }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .search-bar input, .search-bar select {
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+    }
+    .chart-box { position: relative; height: 280px; width: 100%; }
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      max-width: 360px;
+      margin: 12px auto;
+    }
+    .cm-cell {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .cm-cell strong { display: block; font-size: 22px; font-family: ui-monospace, monospace; }
+    .cm-cell span { font-size: 11.5px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div>
+        <span class="brand-tag">S.A. Engineering College • Dept. of MCA • MC6106</span>
+        <h1>Mini Student Manager & ML Lab Portal</h1>
+        <p>Live SQLite + Scikit-Learn Pipeline on <code>student_performance.csv</code> (500 Records, 11 Attributes)</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="/download/csv">Export CSV</a>
+        <a class="btn" href="/download/xlsx">Export Excel (.xlsx)</a>
+        <button class="btn btn-primary" onclick="refreshAll()">Re-Run ML Pipeline</button>
+      </div>
+    </header>
+
+    <!-- KPI SUMMARY -->
+    <div class="kpi-grid" id="kpi-row"></div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('manager', this)">1. Student Manager (CRUD)</button>
+      <button class="tab-btn" onclick="switchTab('co1', this)">2. CO1: Preprocessing & NumPy</button>
+      <button class="tab-btn" onclick="switchTab('co2', this)">3. CO2: Linear & Logistic Reg</button>
+      <button class="tab-btn" onclick="switchTab('co3', this)">4. CO3: SVM Classifier</button>
+      <button class="tab-btn" onclick="switchTab('predictor', this)">5. Live AI Student Predictor</button>
+    </nav>
+
+    <!-- TAB 1: MINI STUDENT MANAGER -->
+    <section id="tab-manager" class="panel active">
+      <div class="card">
+        <div class="card-head">
+          <h2>Add New Student Record</h2>
+          <button class="btn" onclick="resetDataset()">Reset to Original 500 CSV Rows</button>
+        </div>
+        <form id="add-student-form" onsubmit="handleAddStudent(event)">
+          <div class="form-grid">
+            <div class="field"><label>Student ID</label><input required id="f-id" placeholder="STU0501" /></div>
+            <div class="field"><label>Gender</label><select id="f-gender"><option>Female</option><option>Male</option></select></div>
+            <div class="field"><label>Age</label><input type="number" id="f-age" value="17" min="14" max="25" required /></div>
+            <div class="field"><label>Study Hours / Week</label><input type="number" step="0.5" id="f-hours" value="18" min="0" max="60" required /></div>
+            <div class="field"><label>Attendance Rate (%)</label><input type="number" step="0.1" id="f-att" value="84.5" min="0" max="100" required /></div>
+            <div class="field"><label>Parent Education</label>
+              <select id="f-edu">
+                <option value="Bachelor">Bachelor</option>
+                <option value="Master">Master</option>
+                <option value="High School">High School</option>
+                <option value="PhD">PhD</option>
+                <option value="">(Leave Missing / NaN)</option>
+              </select>
+            </div>
+            <div class="field"><label>Internet Access</label><select id="f-net"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Extracurricular</label><select id="f-ext"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Previous Score</label><input type="number" id="f-prev" value="68" min="0" max="100" required /></div>
+            <div class="field"><label>Final Score</label><input type="number" id="f-final" value="74" min="0" max="100" required /></div>
+            <div class="field"><label>Passed</label><select id="f-pass"><option>Yes</option><option>No</option></select></div>
+          </div>
+          <button type="submit" class="btn btn-accent">+ Add Student & Update ML Models</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Student Directory (<span id="student-count-label">500</span> Records)</h2>
+          <div class="search-bar" style="margin-bottom:0;">
+            <input id="search-input" placeholder="Search ID, education, tier..." oninput="filterStudents()" />
+            <select id="filter-pass" onchange="filterStudents()">
+              <option value="ALL">All Statuses</option>
+              <option value="Yes">Passed (Yes)</option>
+              <option value="No">Failed (No)</option>
+            </select>
+            <select id="filter-tier" onchange="filterStudents()">
+              <option value="ALL">All Merit Tiers</option>
+              <option value="High">High (≥75)</option>
+              <option value="Average">Average (50–74)</option>
+              <option value="At-Risk">At-Risk (&lt;50)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student ID</th>
+                <th>Gender</th>
+                <th>Age</th>
+                <th>Study Hrs</th>
+                <th>Attendance</th>
+                <th>Parent Edu</th>
+                <th>Prev Score</th>
+                <th>Final Score</th>
+                <th>Delta</th>
+                <th>Tier</th>
+                <th>Passed</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CO1 PREPROCESSING & NUMPY -->
+    <section id="tab-co1" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>CO1 — Data Audit, Preprocessing & 5 NumPy Operations</h2>
+          <span class="pill">CO1 • 20 Marks</span>
+        </div>
+        <div class="kpi-grid" id="co1-kpis"></div>
+        <h3 style="font-size:14.5px; margin:14px 0 8px;">5 NumPy Operations Executed on Dataset</h3>
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead><tr><th>NumPy Function</th><th>Target Attribute</th><th>Computed Output</th></tr></thead>
+            <tbody id="numpy-tbody"></tbody>
+          </table>
+        </div>
+        <div class="grid-2">
+          <div>
+            <h3 style="font-size:14px; margin-bottom:8px;">Parent Education Distribution (Cleaned)</h3>
+            <div class="chart-box"><canvas id="eduChart"></canvas></div>
+          </div>
+          <div>
+            <h3 style="font-size:14px; margin-bottom:8px;">Pass vs. Fail Distribution</h3>
+            <div class="chart-box"><canvas id="passChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Before Preprocessing (Raw CSV Sample)</h2></div>
+        <div class="table-wrap"><table id="before-table"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>After Preprocessing (Imputed, One-Hot Encoded & StandardScaled)</h2></div>
+        <div class="table-wrap"><table id="after-table"></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CO2 LINEAR & LOGISTIC REGRESSION -->
+    <section id="tab-co2" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Linear Regression (Predict <code>final_score</code>)</h2>
+            <span class="pill">CO2 • Continuous Target</span>
+          </div>
+          <div class="kpi-grid" id="lin-kpis"></div>
+          <div class="chart-box"><canvas id="linChart"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Logistic Regression (Classify <code>passed</code>)</h2>
+            <span class="pill">CO2 • Binary Target</span>
+          </div>
+          <div class="kpi-grid" id="log-kpis"></div>
+          <h3 style="font-size:13.5px; text-align:center; margin-top:8px;">Confusion Matrix (Test Set)</h3>
+          <div class="cm-grid" id="log-cm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CO3 SVM CLASSIFIER -->
+    <section id="tab-co3" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>CO3 — Support Vector Machine (SVM) Classifier</h2>
+          <span class="pill">CO3 • 10 Marks</span>
+        </div>
+        <div class="kpi-grid" id="svm-kpis"></div>
+        <div class="grid-2">
+          <div>
+            <h3 style="font-size:14px; text-align:center; margin-bottom:8px;">SVM (RBF Kernel) Confusion Matrix</h3>
+            <div class="cm-grid" id="svm-cm"></div>
+          </div>
+          <div>
+            <h3 style="font-size:14px; margin-bottom:8px;">SVM Classification Projection (2D PCA Test Samples)</h3>
+            <div class="chart-box"><canvas id="svmChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: LIVE AI STUDENT PREDICTOR -->
+    <section id="tab-predictor" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Live Student Outcome Simulator (Linear Reg + Logistic Reg + SVM)</h2>
+          <span class="pill">Interactive Inference</span>
+        </div>
+        <form onsubmit="handlePredict(event)">
+          <div class="form-grid">
+            <div class="field"><label>Gender</label><select id="p-gender"><option>Female</option><option>Male</option></select></div>
+            <div class="field"><label>Age</label><input type="number" id="p-age" value="17" min="14" max="25" /></div>
+            <div class="field"><label>Study Hours / Week</label><input type="number" step="0.5" id="p-hours" value="20" min="0" max="60" /></div>
+            <div class="field"><label>Attendance Rate (%)</label><input type="number" step="0.5" id="p-att" value="88" min="0" max="100" /></div>
+            <div class="field"><label>Parent Education</label>
+              <select id="p-edu"><option>Bachelor</option><option>Master</option><option>High School</option><option>PhD</option></select>
+            </div>
+            <div class="field"><label>Internet Access</label><select id="p-net"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Extracurricular</label><select id="p-ext"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Previous Score</label><input type="number" id="p-prev" value="72" min="0" max="100" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary">Predict Student Performance</button>
+        </form>
+        <div class="kpi-grid" id="pred-result" style="margin-top:18px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let STATE = null;
+    let charts = {};
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + tabId).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    async function refreshAll() {
+      const res = await fetch("/api/pipeline");
+      STATE = await res.json();
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      if (!STATE) return;
+      const k = STATE.kpis;
+      document.getElementById("kpi-row").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Total Students</div><div class="kpi-val">${k.total_students}</div><div class="kpi-sub">Active dataset records</div></div>
+        <div class="kpi-card"><div class="kpi-label">Mean Final Score</div><div class="kpi-val">${k.avg_final_score}</div><div class="kpi-sub">Out of 100</div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg Attendance</div><div class="kpi-val">${k.avg_attendance}%</div><div class="kpi-sub">Across all students</div></div>
+        <div class="kpi-card"><div class="kpi-label">Overall Pass Rate</div><div class="kpi-val">${k.pass_rate_pct}%</div><div class="kpi-sub">${k.at_risk_count} students At-Risk (&lt;50)</div></div>
+      `;
+
+      filterStudents();
+      renderCO1();
+      renderCO2();
+      renderCO3();
+    }
+
+    function filterStudents() {
+      if (!STATE) return;
+      const q = document.getElementById("search-input").value.toLowerCase();
+      const passF = document.getElementById("filter-pass").value;
+      const tierF = document.getElementById("filter-tier").value;
+
+      const filtered = STATE.students.filter(s => {
+        const matchQ = !q || String(s.student_id).toLowerCase().includes(q) || String(s.parent_education).toLowerCase().includes(q) || String(s.performance_tier).toLowerCase().includes(q);
+        const matchP = passF === "ALL" || s.passed === passF;
+        const matchT = tierF === "ALL" || s.performance_tier === tierF;
+        return matchQ && matchP && matchT;
+      });
+
+      document.getElementById("student-count-label").textContent = filtered.length;
+      document.getElementById("students-tbody").innerHTML = filtered.map(s => `
+        <tr>
+          <td><strong>${s.student_id}</strong></td>
+          <td>${s.gender}</td>
+          <td>${s.age}</td>
+          <td>${s.study_hours_per_week}h</td>
+          <td>${s.attendance_rate}%</td>
+          <td>${s.parent_education}</td>
+          <td>${s.previous_score}</td>
+          <td><strong>${s.final_score}</strong></td>
+          <td>${s.score_improvement >= 0 ? "+" + s.score_improvement : s.score_improvement}</td>
+          <td>${s.performance_tier}</td>
+          <td><span class="${s.passed === 'Yes' ? 'badge-pass' : 'badge-fail'}">${s.passed}</span></td>
+          <td><button class="btn" style="padding:4px 9px; font-size:11.5px;" onclick="deleteStudent('${s.student_id}')">Delete</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function handleAddStudent(e) {
+      e.preventDefault();
+      const payload = {
+        student_id: document.getElementById("f-id").value.trim(),
+        gender: document.getElementById("f-gender").value,
+        age: document.getElementById("f-age").value,
+        study_hours_per_week: document.getElementById("f-hours").value,
+        attendance_rate: document.getElementById("f-att").value,
+        parent_education: document.getElementById("f-edu").value,
+        internet_access: document.getElementById("f-net").value,
+        extracurricular: document.getElementById("f-ext").value,
+        previous_score: document.getElementById("f-prev").value,
+        final_score: document.getElementById("f-final").value,
+        passed: document.getElementById("f-pass").value,
+      };
+      await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      document.getElementById("add-student-form").reset();
+      await refreshAll();
+    }
+
+    async function deleteStudent(id) {
+      await fetch("/api/students/" + encodeURIComponent(id), { method: "DELETE" });
+      await refreshAll();
+    }
+
+    async function resetDataset() {
+      await fetch("/api/reset", { method: "POST" });
+      await refreshAll();
+    }
+
+    function renderCO1() {
+      const c1 = STATE.co1;
+      document.getElementById("co1-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Raw Shape</div><div class="kpi-val">${c1.raw_shape[0]} × ${c1.raw_shape[1]}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Processed Shape</div><div class="kpi-val">${c1.processed_shape[0]} × ${c1.processed_shape[1]}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Missing Values Imputed</div><div class="kpi-val">${c1.total_missing_before}</div><div class="kpi-sub">Mode: ${c1.parent_edu_imputed_with}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Duplicates Removed</div><div class="kpi-val">${c1.duplicates_removed}</div></div>
+      `;
+
+      document.getElementById("numpy-tbody").innerHTML = c1.numpy_ops.map(o => `
+        <tr><td><code>${o.op}</code></td><td>${o.attribute}</td><td><strong>${o.output}</strong></td></tr>
+      `).join("");
+
+      renderDynamicTable("before-table", c1.before_sample);
+      renderDynamicTable("after-table", c1.after_sample);
+
+      if (charts.edu) charts.edu.destroy();
+      charts.edu = new Chart(document.getElementById("eduChart"), {
+        type: "bar",
+        data: {
+          labels: Object.keys(c1.edu_distribution),
+          datasets: [{ label: "Students", data: Object.values(c1.edu_distribution), backgroundColor: "#101828", borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      if (charts.pass) charts.pass.destroy();
+      charts.pass = new Chart(document.getElementById("passChart"), {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(c1.pass_distribution),
+          datasets: [{ data: Object.values(c1.pass_distribution), backgroundColor: ["#12B76A", "#D92D20"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function renderCO2() {
+      const lin = STATE.co2.linear_regression;
+      const log = STATE.co2.logistic_regression;
+
+      document.getElementById("lin-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">R² Score</div><div class="kpi-val">${lin.r2}</div></div>
+        <div class="kpi-card"><div class="kpi-label">RMSE</div><div class="kpi-val">${lin.rmse}</div></div>
+        <div class="kpi-card"><div class="kpi-label">MAE</div><div class="kpi-val">${lin.mae}</div></div>
+      `;
+
+      document.getElementById("log-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Accuracy</div><div class="kpi-val">${log.accuracy}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">Precision</div><div class="kpi-val">${log.precision}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">F1-Score</div><div class="kpi-val">${log.f1}%</div></div>
+      `;
+
+      document.getElementById("log-cm").innerHTML = `
+        <div class="cm-cell"><strong>${log.cm[0][0]}</strong><span>True No (TN)</span></div>
+        <div class="cm-cell"><strong>${log.cm[0][1]}</strong><span>False Yes (FP)</span></div>
+        <div class="cm-cell"><strong>${log.cm[1][0]}</strong><span>False No (FN)</span></div>
+        <div class="cm-cell"><strong>${log.cm[1][1]}</strong><span>True Yes (TP)</span></div>
+      `;
+
+      if (charts.lin) charts.lin.destroy();
+      charts.lin = new Chart(document.getElementById("linChart"), {
+        type: "scatter",
+        data: {
+          datasets: [{
+            label: "Actual vs Predicted Final Score",
+            data: lin.scatter.map(p => ({ x: p.actual, y: p.predicted })),
+            backgroundColor: "#101828"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { title: { display: true, text: "Actual Final Score" } }, y: { title: { display: true, text: "Predicted Final Score" } } }
+        }
+      });
+    }
+
+    function renderCO3() {
+      const svm = STATE.co3;
+      document.getElementById("svm-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">SVM (RBF) Accuracy</div><div class="kpi-val">${svm.rbf_accuracy}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">SVM (Linear) Accuracy</div><div class="kpi-val">${svm.linear_accuracy}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">F1-Score</div><div class="kpi-val">${svm.f1}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">Support Vectors</div><div class="kpi-val">${svm.support_vectors[0]} / ${svm.support_vectors[1]}</div></div>
+      `;
+
+      document.getElementById("svm-cm").innerHTML = `
+        <div class="cm-cell"><strong>${svm.cm[0][0]}</strong><span>True No (TN)</span></div>
+        <div class="cm-cell"><strong>${svm.cm[0][1]}</strong><span>False Yes (FP)</span></div>
+        <div class="cm-cell"><strong>${svm.cm[1][0]}</strong><span>False No (FN)</span></div>
+        <div class="cm-cell"><strong>${svm.cm[1][1]}</strong><span>True Yes (TP)</span></div>
+      `;
+
+      const passedPts = svm.pca_points.filter(p => p.predicted === 1).map(p => ({ x: p.x, y: p.y }));
+      const failedPts = svm.pca_points.filter(p => p.predicted === 0).map(p => ({ x: p.x, y: p.y }));
+
+      if (charts.svm) charts.svm.destroy();
+      charts.svm = new Chart(document.getElementById("svmChart"), {
+        type: "scatter",
+        data: {
+          datasets: [
+            { label: "Predicted Passed (1)", data: passedPts, backgroundColor: "#12B76A" },
+            { label: "Predicted Failed (0)", data: failedPts, backgroundColor: "#D92D20" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { title: { display: true, text: "PCA Component 1" } }, y: { title: { display: true, text: "PCA Component 2" } } }
+        }
+      });
+    }
+
+    function renderDynamicTable(elId, rows) {
+      if (!rows || !rows.length) return;
+      const cols = Object.keys(rows[0]);
+      document.getElementById(elId).innerHTML = `
+        <thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join("")}</tr>`).join("")}</tbody>
+      `;
+    }
+
+    async function handlePredict(e) {
+      e.preventDefault();
+      const payload = {
+        gender: document.getElementById("p-gender").value,
+        age: document.getElementById("p-age").value,
+        study_hours_per_week: document.getElementById("p-hours").value,
+        attendance_rate: document.getElementById("p-att").value,
+        parent_education: document.getElementById("p-edu").value,
+        internet_access: document.getElementById("p-net").value,
+        extracurricular: document.getElementById("p-ext").value,
+        previous_score: document.getElementById("p-prev").value,
+      };
+      const res = await fetch("/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const out = await res.json();
+      document.getElementById("pred-result").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Linear Reg Predicted Final Score</div><div class="kpi-val">${out.predicted_final_score} / 100</div></div>
+        <div class="kpi-card"><div class="kpi-label">Logistic Reg Prediction</div><div class="kpi-val">${out.logistic_decision}</div><div class="kpi-sub">Pass Probability: ${out.logistic_pass_probability}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">SVM Classifier Prediction</div><div class="kpi-val">${out.svm_decision}</div><div class="kpi-sub">Confidence: ${out.svm_confidence}%</div></div>
+      `;
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
